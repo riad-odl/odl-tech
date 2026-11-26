@@ -1,0 +1,61 @@
+{
+  "nav": {
+    "hotline": "Hotline",
+    "storeLocator": "Store Locator",
+    "trackOrder": "Track Order",
+    "pcBuilder": "PC Builder",
+    "offers": "Offers",
+    "blog": "Blog",
+    "quote": "Request Quote",
+    "searchPlaceholder": "Search laptops, CPUs, monitors, routers...",
+    "allCategories": "All Categories",
+    "compare": "Compare",
+    "wishlist": "Wishlist",
+    "cart": "Cart",
+    "account": "Account",
+    "noResults": "No matching products found."
+  },
+  "home": {
+    "featuredCategories": "Featured Categories",
+    "featuredCategoriesSub": "Explore genuine tech gear across 15+ categories",
+    "flashSale": "Flash Sale",
+    "endsIn": "Ends in",
+    "featuredProducts": "Featured Products",
+    "newArrivals": "New Arrivals",
+    "bestSellers": "Best Sellers",
+    "shopByBrand": "Shop by Brand",
+    "viewAll": "View All",
+    "whyTitle": "Why Shop with ODL Tech?",
+    "why1Title": "100% Genuine & Official Warranty",
+    "why1Desc": "Every component and laptop carries verified brand or importer warranty.",
+    "why2Title": "Same-Day Dhaka Delivery",
+    "why2Desc": "৳60 inside Dhaka, ৳130 nationwide. Free delivery over ৳50,000.",
+    "why3Title": "0% EMI & bKash / COD",
+    "why3Desc": "Pay via Cash on Delivery, bKash, SSLCommerz cards, or 12-month EMI.",
+    "why4Title": "4 Showrooms Across BD",
+    "why4Desc": "Pick up in person at Dhanmondi, Banani, Chattogram, or Sylhet."
+  },
+  "product": {
+    "inStock": "In Stock",
+    "outOfStock": "Out of Stock",
+    "upcoming": "Up Coming",
+    "addToCart": "Add to Cart",
+    "buyNow": "Buy Now",
+    "compare": "Compare",
+    "wishlist": "Wishlist",
+    "save": "Save"
+  },
+  "footer": {
+    "aboutText": "ODL Tech is Bangladesh's modern destination for laptops, custom PC builds, monitors, and networking gear with transparent BDT pricing.",
+    "customerCare": "Customer Care",
+    "company": "Company",
+    "showrooms": "Showrooms",
+    "newsletterTitle": "Get Tech Deals & Flash Alerts",
+    "newsletterDesc": "Subscribe for weekly BDT price drops, restock alerts, and PC build guides.",
+    "newsletterPlaceholder": "Enter your email address",
+    "subscribe": "Subscribe",
+    "subscribed": "Thanks for subscribing!",
+    "paymentMethods": "We Accept",
+    "rights": "All rights reserved."
+  }
+}

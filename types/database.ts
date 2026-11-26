@@ -723,6 +723,171 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["pages"]["Insert"]>;
         Relationships: [];
       };
+      newsletter_subscribers: {
+        Row: { id: string; email: string; is_active: boolean; created_at: string };
+        Insert: { id?: string; email: string; is_active?: boolean };
+        Update: { email?: string; is_active?: boolean };
+        Relationships: [];
+      };
+      quote_requests: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          company_name: string;
+          contact_name: string;
+          phone: string;
+          email: string;
+          requirements: string;
+          estimated_budget: number | null;
+          status: string;
+          admin_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          company_name: string;
+          contact_name: string;
+          phone: string;
+          email: string;
+          requirements: string;
+          estimated_budget?: number | null;
+          status?: string;
+          admin_notes?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["quote_requests"]["Insert"]>;
+        Relationships: [];
+      };
+      stock_notifications: {
+        Row: {
+          id: string;
+          product_id: string;
+          email: string;
+          phone: string | null;
+          notified: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          product_id: string;
+          email: string;
+          phone?: string | null;
+          notified?: boolean;
+        };
+        Update: Partial<Database["public"]["Tables"]["stock_notifications"]["Insert"]>;
+        Relationships: [];
+      };
+      pc_builds: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          share_code: string;
+          name: string;
+          total_price: number;
+          estimated_wattage: number;
+          is_public: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          share_code: string;
+          name?: string;
+          total_price?: number;
+          estimated_wattage?: number;
+          is_public?: boolean;
+        };
+        Update: Partial<Database["public"]["Tables"]["pc_builds"]["Insert"]>;
+        Relationships: [];
+      };
+      pc_build_items: {
+        Row: {
+          id: string;
+          build_id: string;
+          slot: string;
+          product_id: string;
+          quantity: number;
+        };
+        Insert: {
+          id?: string;
+          build_id: string;
+          slot: string;
+          product_id: string;
+          quantity?: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["pc_build_items"]["Insert"]>;
+        Relationships: [];
+      };
+      payments: {
+        Row: {
+          id: string;
+          order_id: string;
+          gateway: PaymentMethod;
+          transaction_id: string | null;
+          val_id: string | null;
+          amount: number;
+          currency: string;
+          status: PaymentStatus;
+          raw_payload: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          gateway: PaymentMethod;
+          transaction_id?: string | null;
+          val_id?: string | null;
+          amount: number;
+          currency?: string;
+          status?: PaymentStatus;
+          raw_payload?: Json;
+        };
+        Update: Partial<Database["public"]["Tables"]["payments"]["Insert"]>;
+        Relationships: [];
+      };
+      order_status_history: {
+        Row: {
+          id: string;
+          order_id: string;
+          status: OrderStatus;
+          note: string | null;
+          changed_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          status: OrderStatus;
+          note?: string | null;
+          changed_by?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["order_status_history"]["Insert"]>;
+        Relationships: [];
+      };
+      loyalty_transactions: {
+        Row: {
+          id: string;
+          user_id: string;
+          order_id: string | null;
+          type: LoyaltyTxType;
+          points: number;
+          description: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          order_id?: string | null;
+          type: LoyaltyTxType;
+          points: number;
+          description: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["loyalty_transactions"]["Insert"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

@@ -1,69 +1,221 @@
+import Link from "next/link";
 import Image from "next/image";
+import { getLocale, getTranslations } from "next-intl/server";
+import {
+  Cpu,
+  Gamepad2,
+  Laptop,
+  MapPin,
+  Monitor,
+  MonitorSpeaker,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Truck,
+  Wallet,
+  Wifi,
+} from "lucide-react";
+import { getCategoryTree, getHomePageData } from "@/server/queries/catalog";
+import { HeroSlider } from "@/components/home/HeroSlider";
+import { FlashSaleSection } from "@/components/home/FlashSaleSection";
+import { ProductCard } from "@/components/product/ProductCard";
 
-export default function Home() {
+const CATEGORY_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Laptop,
+  MonitorSpeaker,
+  Cpu,
+  Monitor,
+  Smartphone,
+  Wifi,
+  Gamepad2,
+  Sparkles,
+};
+
+export default async function HomePage() {
+  const [locale, t, categories, homeData] = await Promise.all([
+    getLocale(),
+    getTranslations("home"),
+    getCategoryTree(),
+    getHomePageData(),
+  ]);
+
+  const flatFeaturedCats = categories
+    .flatMap((c) => [c, ...c.children])
+    .filter((c) => c.is_featured)
+    .slice(0, 10);
+
+  const promoBanners = homeData.banners.filter((b) => b.placement !== "hero");
+
   return (
-    <div className="flex flex-1 flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex w-full max-w-3xl flex-1 flex-col items-center justify-between bg-white px-16 py-32 sm:items-start dark:bg-black">
-        <Image
-          className="h-5 w-[100px] dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl leading-10 font-semibold tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="mx-auto max-w-7xl space-y-12 px-4 py-6">
+      {/* Hero Slider */}
+      <HeroSlider banners={homeData.banners} />
+
+      {/* Featured Categories */}
+      <section>
+        <div className="mb-5 flex items-end justify-between">
+          <div>
+            <h2 className="text-foreground text-xl font-extrabold sm:text-2xl">
+              {t("featuredCategories")}
+            </h2>
+            <p className="text-muted-foreground text-sm">{t("featuredCategoriesSub")}</p>
+          </div>
+          <Link href="/products" className="text-primary text-sm font-semibold hover:underline">
+            {t("viewAll")} →
+          </Link>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="bg-foreground text-background flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 transition-colors hover:bg-[#383838] md:w-[158px] dark:hover:bg-[#ccc]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="h-[14px] w-4 dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] md:w-[158px] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-10">
+          {flatFeaturedCats.map((cat) => {
+            const Icon = (cat.icon && CATEGORY_ICON_MAP[cat.icon]) || Cpu;
+            return (
+              <Link
+                key={cat.slug}
+                href={`/category/${cat.slug}`}
+                className="border-border bg-surface-elevated hover:border-primary flex flex-col items-center justify-center rounded-xl border p-4 text-center transition hover:shadow-sm"
+              >
+                <div className="bg-primary/10 text-primary flex h-11 w-11 items-center justify-center rounded-full">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <span className="text-foreground mt-2.5 text-xs font-semibold">
+                  {locale === "bn" ? cat.name_bn : cat.name_en}
+                </span>
+              </Link>
+            );
+          })}
         </div>
-      </main>
+      </section>
+
+      {/* Flash Sale */}
+      <FlashSaleSection endsAt={homeData.flashSaleEnd} products={homeData.flashSaleProducts} />
+
+      {/* Featured Products */}
+      <section>
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-foreground text-xl font-extrabold sm:text-2xl">
+            {t("featuredProducts")}
+          </h2>
+          <Link href="/products" className="text-primary text-sm font-semibold hover:underline">
+            {t("viewAll")} →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {homeData.featuredProducts.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
+      </section>
+
+      {/* Promo Banners */}
+      {promoBanners.length > 0 && (
+        <section className="grid gap-4 md:grid-cols-2">
+          {promoBanners.slice(0, 2).map((b) => (
+            <Link
+              key={b.id}
+              href={b.cta_url ?? "/products"}
+              className="group bg-secondary relative overflow-hidden rounded-2xl p-6 text-white shadow-sm"
+            >
+              <Image
+                src={b.image_url}
+                alt={locale === "bn" ? b.title_bn : b.title_en}
+                fill
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="object-cover opacity-30 transition duration-300 group-hover:scale-105"
+              />
+              <div className="relative z-10 max-w-md">
+                <h3 className="text-lg font-extrabold sm:text-xl">
+                  {locale === "bn" ? b.title_bn : b.title_en}
+                </h3>
+                {(b.subtitle_en || b.subtitle_bn) && (
+                  <p className="mt-1.5 text-xs text-slate-200 sm:text-sm">
+                    {locale === "bn" ? b.subtitle_bn : b.subtitle_en}
+                  </p>
+                )}
+                <span className="bg-accent mt-4 inline-block rounded-lg px-4 py-2 text-xs font-bold text-white">
+                  {locale === "bn" ? b.cta_text_bn : b.cta_text_en} →
+                </span>
+              </div>
+            </Link>
+          ))}
+        </section>
+      )}
+
+      {/* New Arrivals */}
+      <section>
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-foreground text-xl font-extrabold sm:text-2xl">{t("newArrivals")}</h2>
+          <Link
+            href="/products?sort=newest"
+            className="text-primary text-sm font-semibold hover:underline"
+          >
+            {t("viewAll")} →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {homeData.newArrivals.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
+      </section>
+
+      {/* Best Sellers */}
+      <section>
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-foreground text-xl font-extrabold sm:text-2xl">{t("bestSellers")}</h2>
+          <Link href="/products" className="text-primary text-sm font-semibold hover:underline">
+            {t("viewAll")} →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {homeData.bestSellers.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
+      </section>
+
+      {/* Brand Strip */}
+      <section className="border-border bg-surface-elevated rounded-2xl border p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-foreground text-lg font-extrabold">{t("shopByBrand")}</h2>
+          <Link href="/brands" className="text-primary text-xs font-semibold hover:underline">
+            {t("viewAll")} →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-10">
+          {homeData.brands.map((brand) => (
+            <Link
+              key={brand.slug}
+              href={`/products?brand=${brand.slug}`}
+              className="border-border bg-surface text-secondary hover:border-primary hover:text-primary flex items-center justify-center rounded-xl border px-3 py-3 text-sm font-bold tracking-tight transition"
+            >
+              {brand.name}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Trust / Value Props */}
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { icon: ShieldCheck, title: t("why1Title"), desc: t("why1Desc") },
+          { icon: Truck, title: t("why2Title"), desc: t("why2Desc") },
+          { icon: Wallet, title: t("why3Title"), desc: t("why3Desc") },
+          { icon: MapPin, title: t("why4Title"), desc: t("why4Desc") },
+        ].map((item) => (
+          <div
+            key={item.title}
+            className="border-border bg-surface-elevated flex items-start gap-3.5 rounded-xl border p-4"
+          >
+            <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
+              <item.icon className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-foreground text-sm font-bold">{item.title}</h3>
+              <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{item.desc}</p>
+            </div>
+          </div>
+        ))}
+      </section>
     </div>
   );
 }
