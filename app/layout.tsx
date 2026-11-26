@@ -54,9 +54,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={locale}
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="bg-surface text-foreground flex min-h-full flex-col">
+      <body
+        suppressHydrationWarning
+        className="bg-surface text-foreground flex min-h-full flex-col"
+      >
         <NextIntlClientProvider locale={locale} messages={messages}>
           <SiteHeader categories={categories} siteName={siteName} hotline={hotline} />
           <MiniCartDrawer />
