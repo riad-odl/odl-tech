@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { calculateCouponDiscount, calculateOrderTotals } from "@/lib/pricing";
+import { sendOrderConfirmationEmail } from "@/lib/email";
 
 const orderItemSchema = z.object({
   productId: z.string().min(1),
@@ -154,6 +155,17 @@ export async function POST(req: NextRequest) {
         status: "pending",
         note: `Order placed via ${input.paymentMethod.toUpperCase()}`,
       });
+    }
+
+    if (input.customerEmail) {
+      await sendOrderConfirmationEmail({
+        to: input.customerEmail,
+        orderNumber,
+        customerName: input.customerName,
+        total: totals.total,
+        paymentMethod: input.paymentMethod,
+        items: input.items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
+      }).catch(() => {});
     }
 
     return NextResponse.json({

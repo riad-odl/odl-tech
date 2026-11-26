@@ -139,6 +139,26 @@ function CheckoutContent() {
         throw new Error(data.error ?? "Order failed");
       }
 
+      if (paymentMethod === "sslcommerz" || paymentMethod === "bkash") {
+        const payRes = await fetch(`/api/payments/${paymentMethod}/init`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderNumber: data.orderNumber,
+            amount: data.total,
+            customerName,
+            customerPhone,
+            customerEmail,
+          }),
+        });
+        const payData = await payRes.json();
+        if (payData?.gatewayUrl) {
+          clearCart();
+          window.location.href = payData.gatewayUrl;
+          return;
+        }
+      }
+
       clearCart();
       router.push(
         `/checkout/success?order=${encodeURIComponent(data.orderNumber)}&total=${data.total}&method=${data.paymentMethod}`
