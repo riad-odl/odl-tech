@@ -301,3 +301,262 @@ export async function getStoresList(): Promise<StoreData[]> {
     ...s,
   }));
 }
+
+export interface ProductVariantData {
+  id: string;
+  sku: string;
+  title: string;
+  attributes: Record<string, string>;
+  price_delta: number;
+  stock_qty: number;
+}
+
+export interface ProductReviewData {
+  id: string;
+  author_name: string;
+  rating: number;
+  title: string | null;
+  comment: string;
+  is_verified_purchase: boolean;
+  created_at: string;
+}
+
+export interface ProductQaData {
+  id: string;
+  asker_name: string;
+  question: string;
+  answer: string | null;
+  created_at: string;
+}
+
+export interface ProductDetailData extends ProductCardData {
+  short_description_en: string;
+  short_description_bn: string;
+  description_en: string;
+  description_bn: string;
+  images: string[];
+  variants: ProductVariantData[];
+  reviews: ProductReviewData[];
+  qas: ProductQaData[];
+  related: ProductCardData[];
+}
+
+export async function getProductBySlug(slug: string): Promise<ProductDetailData | null> {
+  const all = await getAllCatalogProducts();
+  const base = all.find((p) => p.slug === slug);
+  if (!base) return null;
+
+  const seedMatch = SEED_PRODUCTS.find((p) => p.slug === slug);
+  const related = all
+    .filter((p) => p.slug !== slug && p.category_slug === base.category_slug)
+    .slice(0, 4);
+
+  let images = [
+    `https://picsum.photos/seed/${slug}/800/800`,
+    `https://picsum.photos/seed/${slug}-2/800/800`,
+    `https://picsum.photos/seed/${slug}-3/800/800`,
+  ];
+  let variants: ProductVariantData[] =
+    seedMatch?.variants?.map((v, i) => ({
+      id: `var-${slug}-${i}`,
+      sku: v.sku,
+      title: v.title,
+      attributes: v.attributes,
+      price_delta: v.price_delta,
+      stock_qty: v.stock_qty,
+    })) ?? [];
+  let reviews: ProductReviewData[] = [
+    {
+      id: "rev-1",
+      author_name: "Tanvir Ahmed",
+      rating: 5,
+      title: "Genuine product & fast delivery",
+      comment: "Received in Dhanmondi within 24 hours with official warranty card.",
+      is_verified_purchase: true,
+      created_at: "2026-11-10T10:00:00Z",
+    },
+  ];
+  let qas: ProductQaData[] = [
+    {
+      id: "qa-1",
+      asker_name: "Rashed",
+      question: "Is 0% EMI available on this item?",
+      answer: "Yes, 3 to 12 months 0% EMI is available on orders above ৳10,000.",
+      created_at: "2026-11-12T10:00:00Z",
+    },
+  ];
+
+  if (hasSupabaseEnv() && !base.id.startsWith("seed-")) {
+    try {
+      const supabase = await createClient();
+      const [{ data: dbImgs }, { data: dbVars }, { data: dbRevs }, { data: dbQas }] =
+        await Promise.all([
+          supabase
+            .from("product_images")
+            .select("url")
+            .eq("product_id", base.id)
+            .order("sort_order"),
+          supabase
+            .from("product_variants")
+            .select("id, sku, title, attributes, price_delta, stock_qty")
+            .eq("product_id", base.id)
+            .eq("is_active", true),
+          supabase
+            .from("reviews")
+            .select("id, author_name, rating, title, comment, is_verified_purchase, created_at")
+            .eq("product_id", base.id)
+            .eq("is_approved", true)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("questions_answers")
+            .select("id, asker_name, question, answer, created_at")
+            .eq("product_id", base.id)
+            .eq("is_published", true)
+            .order("created_at", { ascending: false }),
+        ]);
+
+      if (dbImgs && dbImgs.length > 0) images = dbImgs.map((i) => i.url);
+      if (dbVars && dbVars.length > 0) variants = dbVars as ProductVariantData[];
+      if (dbRevs) reviews = dbRevs as ProductReviewData[];
+      if (dbQas) qas = dbQas as ProductQaData[];
+    } catch {
+      // keep fallback
+    }
+  }
+
+  return {
+    ...base,
+    short_description_en: seedMatch?.short_description_en ?? base.name,
+    short_description_bn: seedMatch?.short_description_bn ?? base.name,
+    description_en: seedMatch?.short_description_en ?? base.name,
+    description_bn: seedMatch?.short_description_bn ?? base.name,
+    images,
+    variants,
+    reviews,
+    qas,
+    related,
+  };
+}
+
+export interface CatalogFilterParams {
+  categorySlug?: string;
+  q?: string;
+  brand?: string;
+  status?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  specs?: Record<string, string>;
+  sort?: string;
+  page?: number;
+  limit?: number;
+}
+
+export async function filterCatalogProducts(params: CatalogFilterParams) {
+  const [allProducts, tree] = await Promise.all([getAllCatalogProducts(), getCategoryTree()]);
+
+  // Resolve category + all child slugs if parent category selected
+  let allowedCategories: Set<string> | null = null;
+  let currentCategory: CategoryTreeNode | null = null;
+  if (params.categorySlug) {
+    for (const root of tree) {
+      if (root.slug === params.categorySlug) {
+        currentCategory = root;
+        allowedCategories = new Set([root.slug, ...root.children.map((c) => c.slug)]);
+        break;
+      }
+      const child = root.children.find((c) => c.slug === params.categorySlug);
+      if (child) {
+        currentCategory = child;
+        allowedCategories = new Set([child.slug]);
+        break;
+      }
+    }
+  }
+
+  const categoryScoped = allowedCategories
+    ? allProducts.filter((p) => allowedCategories!.has(p.category_slug))
+    : allProducts;
+
+  // Compute facets from category-scoped products
+  const brandFacets = Array.from(
+    new Map(categoryScoped.map((p) => [p.brand_slug, p.brand_name])).entries()
+  ).map(([slug, name]) => ({ slug, name }));
+
+  const specFacetsMap = new Map<string, Set<string>>();
+  for (const p of categoryScoped) {
+    for (const [k, v] of Object.entries(p.specs)) {
+      if (!specFacetsMap.has(k)) specFacetsMap.set(k, new Set());
+      specFacetsMap.get(k)!.add(v);
+    }
+  }
+  const specFacets = Array.from(specFacetsMap.entries())
+    .slice(0, 6)
+    .map(([key, values]) => ({ key, values: Array.from(values).sort() }));
+
+  // Apply filters
+  let filtered = categoryScoped;
+  if (params.q && params.q.trim().length > 0) {
+    const terms = params.q.toLowerCase().trim().split(/\s+/);
+    filtered = filtered.filter((p) => {
+      const hay = `${p.name} ${p.sku} ${p.brand_name} ${p.category_name_en}`.toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    });
+  }
+  if (params.brand) {
+    const selectedBrands = params.brand.split(",").filter(Boolean);
+    filtered = filtered.filter((p) => selectedBrands.includes(p.brand_slug));
+  }
+  if (params.status) {
+    const selectedStatuses = params.status.split(",").filter(Boolean);
+    filtered = filtered.filter((p) => selectedStatuses.includes(p.status));
+  }
+  if (params.minPrice !== undefined && !Number.isNaN(params.minPrice)) {
+    filtered = filtered.filter((p) => p.price >= params.minPrice!);
+  }
+  if (params.maxPrice !== undefined && !Number.isNaN(params.maxPrice)) {
+    filtered = filtered.filter((p) => p.price <= params.maxPrice!);
+  }
+  if (params.specs) {
+    for (const [k, val] of Object.entries(params.specs)) {
+      if (!val) continue;
+      const allowedVals = val.split(",");
+      filtered = filtered.filter((p) => p.specs[k] && allowedVals.includes(p.specs[k]));
+    }
+  }
+
+  // Sort
+  const sorted = [...filtered];
+  switch (params.sort) {
+    case "price_asc":
+      sorted.sort((a, b) => a.price - b.price);
+      break;
+    case "price_desc":
+      sorted.sort((a, b) => b.price - a.price);
+      break;
+    case "name_asc":
+      sorted.sort((a, b) => a.name.localeCompare(b.name));
+      break;
+    case "newest":
+      sorted.sort((a, b) => Number(b.is_new_arrival) - Number(a.is_new_arrival));
+      break;
+    default:
+      sorted.sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
+  }
+
+  const limit = params.limit && [12, 24, 48].includes(params.limit) ? params.limit : 12;
+  const total = sorted.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const page = Math.min(Math.max(1, params.page ?? 1), totalPages);
+  const items = sorted.slice((page - 1) * limit, page * limit);
+
+  return {
+    items,
+    total,
+    page,
+    limit,
+    totalPages,
+    currentCategory,
+    brandFacets,
+    specFacets,
+  };
+}
